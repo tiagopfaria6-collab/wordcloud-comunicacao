@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nuvem de Palavras - Comunicação</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            overflow: hidden;
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        /* Apresentação */
+        .presentation {
+            display: none;
+            width: 100vw;
+            height: 100vh;
+            flex-direction: column;
+            background: linear-gradient(135deg, #0f3460 0%, #1a1a2e 100%);
+            padding: 40px;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .presentation.active {
+            display: flex;
+        }
+
+        .slide {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .title-slide {
+            background: linear-gradient(135deg, #e94560 0%, #f39c12 100%);
+        }
+
+        .title-slide h1 {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            animation: fadeIn 0.8s ease-in;
+        }
+
+        .title-slide p {
+            font-size: 1.5rem;
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+
+        .qr-code-section {
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 30px;
+        }
+
+        .qr-code-section img {
+            width: 200px;
+            height: 200px;
+        }
+
+        .qr-code-section p {
+            color: #333;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        /* Nuvem de Palavras */
+        #wordcloud {
+            width: 100%;
+            height: 600px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            padding: 40px;
+            perspective: 1000px;
+        }
+
+        .word {
+            padding: 8px 16px;
+            background: rgba(233, 69, 96, 0.8);
+            border-radius: 20px;
+            font-weight: 500;
+            cursor: default;
+            transition: all 0.3s ease;
+            animation: scaleIn 0.5s ease-out;
+            white-space: nowrap;
+            border: 2px solid rgba(243, 156, 18, 0.5);
+        }
+
+        .word:hover {
+            transform: scale(1.15);
+            background: rgba(243, 156, 18, 0.9);
+            border-color: rgba(233, 69, 96, 0.8);
+        }
+
+        @keyframes scaleIn {
+            from {
+                opacity: 0;
+                transform: scale(0.3);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Painel de Controle */
+        .control-panel {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 10px;
+            z-index: 1000;
+        }
+
+        .control-panel.active {
+            display: flex;
+        }
+
+        .control-panel button {
+            padding: 10px 20px;
+            background: #e94560;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: background 0.3s;
+        }
+
+        .control-panel button:hover {
+            background: #f39c12;
+        }
+
+        /* Formulário Web */
+        .form-container {
+            display: none;
+            width: 100%;
+            height: 100vh;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #e94560 0%, #f39c12 100%);
+            padding: 20px;
+        }
+
+        .form-container.active {
+            display: flex;
+        }
+
+        .form-box {
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 500px;
+            width: 100%;
+        }
+
+        .form-box h2 {
+            color: #1a1a2e;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+
+        .form-box p {
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            color: #1a1a2e;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e94560;
+            border-radius: 8px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #f39c12;
+            box-shadow: 0 0 5px rgba(243, 156, 18, 0.3);
+        }
+
+        .submit-btn {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #e94560 0%, #f39c12 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .submit-btn:active {
+            transform: translateY(0);
+        }
+
+        .success-message {
+            display: none;
+            color: #27ae60;
+            margin-top: 15px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .success-message.show {
+            display: block;
+        }
+
+        /* Resposta do contador */
+        .word-count {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 25px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* URL compartilhável */
+        .url-display {
+            color: #1a1a2e;
+            margin-top: 15px;
+            padding: 10px;
+            background: #f0f0f0;
+            border-radius: 5px;
+            font-size: 0.85rem;
+            word-break: break-all;
+        }
+    </style>
+</head>
+<body>
+    <!-- FORMULÁRIO WEB -->
+    <div class="form-container" id="formContainer">
+        <div class="form-box">
+            <h2>💬 Partilhe uma palavra</h2>
+            <p>Sobre <strong>Comunicação</strong></p>
+            <form id="wordForm">
+                <div class="form-group">
+                    <label for="wordInput">A sua palavra:</label>
+                    <input type="text" id="wordInput" placeholder="ex: Diálogo, Escuta, Empatia..." required maxlength="30">
+                </div>
+                <button type="submit" class="submit-btn">Enviar Palavra</button>
+                <div class="success-message" id="successMessage">✓ Palavra enviada com sucesso!</div>
+            </form>
+            <div class="url-display">
+                📱 Abra em novo dispositivo: <strong id="urlDisplay">https://seu-site.com</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- APRESENTAÇÃO -->
+    <div class="presentation" id="presentation">
+        <div class="word-count" id="wordCount">Palavras: 0</div>
+        
+        <!-- Slide de Título -->
+        <div class="slide title-slide" id="titleSlide">
+            <h1>🗣️ Comunicação</h1>
+            <p>O que significa para você?</p>
+            <div class="qr-code-section">
+                <p>Escaneie o QR code ou aceda ao link:</p>
+                <div id="qrcode" style="width: 200px; height: 200px; background: white; display: flex; align-items: center; justify-content: center; border-radius: 10px;">
+                    <svg viewBox="0 0 200 200" width="200" height="200">
+                        <rect width="200" height="200" fill="white"/>
+                        <text x="100" y="100" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#666">
+                            QR Code aqui
+                        </text>
+                    </svg>
+                </div>
+                <p style="margin-top: 10px; font-size: 0.8rem;" id="formUrl">Carregar...</p>
+            </div>
+        </div>
+
+        <!-- Slide da Nuvem de Palavras -->
+        <div class="slide" style="background: linear-gradient(135deg, #1a1a2e 0%, #0f3460 100%);" id="cloudSlide" style="display: none;">
+            <h2 style="margin-bottom: 30px; font-size: 2.5rem;">Nuvem de Palavras</h2>
+            <div id="wordcloud"></div>
+        </div>
+    </div>
+
+    <!-- Painel de Controle (pressione C) -->
+    <div class="control-panel" id="controlPanel">
+        <button onclick="toggleView()">🔄 Alternar Vista</button>
+        <button onclick="clearWords()">🗑️ Limpar Palavras</button>
+        <button onclick="toggleSlide()">📊 Mostrar Nuvem</button>
+    </div>
+
+    <!-- QR Code Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <script>
+        // Estado Global
+        let words = [];
+        let isPresenting = false;
+        let presentationMode = 'title'; // 'title' ou 'cloud'
+        const DATA_KEY = 'wordcloud_storage';
+
+        // Carregar dados persistidos
+        function loadStoredWords() {
+            const stored = localStorage.getItem(DATA_KEY);
+            if (stored) {
+                words = JSON.parse(stored);
+                updateWordCloud();
+            }
+        }
+
+        // Guardar dados
+        function saveWords() {
+            localStorage.setItem(DATA_KEY, JSON.stringify(words));
+        }
+
+        // Inicializar
+        function init() {
+            loadStoredWords();
+            setupFormListener();
+            generateQRCode();
+            setupKeyboardShortcuts();
+            checkIfFormView();
+        }
+
+        // Verificar se é visualização de formulário
+        function checkIfFormView() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('form') === 'true') {
+                document.getElementById('formContainer').classList.add('active');
+                isPresenting = false;
+            } else {
+                document.getElementById('presentation').classList.add('active');
+                document.getElementById('controlPanel').classList.add('active');
+                isPresenting = true;
+            }
+        }
+
+        // Gerar QR Code
+        function generateQRCode() {
+            const formUrl = window.location.origin + window.location.pathname + '?form=true';
+            document.getElementById('formUrl').textContent = formUrl;
+
+            // Limpar QR anterior se existir
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+
+            // Gerar novo QR
+            new QRCode(qrContainer, {
+                text: formUrl,
+                width: 200,
+                height: 200,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.H
+            });
+        }
+
+        // Setup Formulário
+        function setupFormListener() {
+            const form = document.getElementById('wordForm');
+            const input = document.getElementById('wordInput');
+            const successMsg = document.getElementById('successMessage');
+
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const word = input.value.trim();
+
+                if (word.length > 0) {
+                    // Adicionar palavra (com peso)
+                    const existingWord = words.find(w => w.text.toLowerCase() === word.toLowerCase());
+                    if (existingWord) {
+                        existingWord.weight += 1;
+                    } else {
+                        words.push({ text: word, weight: 1 });
+                    }
+
+                    saveWords();
+                    
+                    // Mostrar mensagem de sucesso
+                    successMsg.classList.add('show');
+                    input.value = '';
+                    setTimeout(() => {
+                        successMsg.classList.remove('show');
+                    }, 2000);
+
+                    // Broadcast para outras abas
+                    broadcastWordUpdate();
+                }
+            });
+        }
+
+        // Broadcast entre abas
+        function broadcastWordUpdate() {
+            const event = new CustomEvent('wordAdded', { detail: { words } });
+            window.dispatchEvent(event);
+        }
+
+        // Listener para atualizações em tempo real
+        window.addEventListener('wordAdded', (e) => {
+            words = e.detail.words;
+            updateWordCloud();
+        });
+
+        // Storage listener para múltiplas abas
+        window.addEventListener('storage', (e) => {
+            if (e.key === DATA_KEY) {
+                words = JSON.parse(e.newValue);
+                updateWordCloud();
+            }
+        });
+
+        // Atualizar nuvem de palavras
+        function updateWordCloud() {
+            const container = document.getElementById('wordcloud');
+            container.innerHTML = '';
+
+            if (words.length === 0) {
+                container.innerHTML = '<p style="color: #94a3b8; font-size: 1.5rem;">Ainda sem palavras...</p>';
+                document.getElementById('wordCount').textContent = 'Palavras: 0';
+                return;
+            }
+
+            // Ordenar por peso
+            const sorted = [...words].sort((a, b) => b.weight - a.weight);
+            const maxWeight = sorted[0].weight;
+            const minWeight = sorted[sorted.length - 1].weight;
+
+            sorted.forEach((wordObj, index) => {
+                const scale = 0.8 + (wordObj.weight / maxWeight) * 1.5;
+                const opacity = 0.6 + (wordObj.weight / maxWeight) * 0.4;
+                
+                const wordEl = document.createElement('div');
+                wordEl.className = 'word';
+                wordEl.textContent = wordObj.text;
+                wordEl.style.fontSize = (0.8 + scale * 0.6) + 'rem';
+                wordEl.style.opacity = opacity;
+                wordEl.style.animationDelay = (index * 50) + 'ms';
+                
+                container.appendChild(wordEl);
+            });
+
+            document.getElementById('wordCount').textContent = `Palavras: ${words.length}`;
+        }
+
+        // Atalhos de teclado
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'c' || e.key === 'C') {
+                    document.getElementById('controlPanel').classList.toggle('active');
+                }
+                if (e.key === 'Escape' && isPresenting) {
+                    toggleSlide();
+                }
+            });
+        }
+
+        // Alternar vista
+        function toggleView() {
+            window.location.search = window.location.search.includes('form=true') 
+                ? '' 
+                : '?form=true';
+        }
+
+        // Limpar palavras
+        function clearWords() {
+            if (confirm('Tem a certeza que quer limpar todas as palavras?')) {
+                words = [];
+                saveWords();
+                updateWordCloud();
+                broadcastWordUpdate();
+            }
+        }
+
+        // Alternar slide
+        function toggleSlide() {
+            const titleSlide = document.getElementById('titleSlide');
+            const cloudSlide = document.getElementById('cloudSlide');
+
+            if (presentationMode === 'title') {
+                titleSlide.style.display = 'none';
+                cloudSlide.style.display = 'flex';
+                presentationMode = 'cloud';
+            } else {
+                titleSlide.style.display = 'flex';
+                cloudSlide.style.display = 'none';
+                presentationMode = 'title';
+            }
+        }
+
+        // Iniciar
+        init();
+
+        // Atualizar a cada 2 segundos
+        setInterval(updateWordCloud, 2000);
+    </script>
+</body>
+</html>
